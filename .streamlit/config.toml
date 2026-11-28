@@ -1,0 +1,37 @@
+# Sky blue and white offline-ready theme for Offline Study Buddy
+
+[theme]
+base = "light"
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "12px"
+buttonRadius = "10px"
+baseFontSize = 15
+baseFontWeight = 400
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+linkUnderline = true
+
+primaryColor = "#0284C7"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F0F9FF"
+codeBackgroundColor = "#E0F2FE"
+textColor = "#0F172A"
+linkColor = "#0284C7"
+borderColor = "#BAE6FD"
+codeTextColor = "#0C4A6E"
+grayColor = "#64748B"
+blueColor = "#0EA5E9"
+greenColor = "#16A34A"
+redColor = "#DC2626"
+yellowColor = "#CA8A04"
+orangeColor = "#EA580C"
+violetColor = "#7C3AED"
+
+[theme.sidebar]
+backgroundColor = "#F0F9FF"
+secondaryBackgroundColor = "#FFFFFF"
+codeBackgroundColor = "#E0F2FE"
+textColor = "#0F172A"
+borderColor = "#BAE6FD"
+primaryColor = "#0284C7"
+linkColor = "#0284C7"
