@@ -31,15 +31,17 @@ def _bg_data_uri(path_str: str) -> str:
 
 
 def apply_sky_glass_style():
-    bg_rule = ""
+    bg_rule = "background-color: #BAE6FD;"
     if BG_IMAGE_PATH.exists():
         b64 = _bg_data_uri(str(BG_IMAGE_PATH))
         bg_rule = (
-            f"background-image: linear-gradient(135deg, rgba(240, 249, 255, 0.86) 0%, "
-            f"rgba(255, 255, 255, 0.84) 55%, rgba(224, 242, 254, 0.88) 100%), "
+            f"background-color: #BAE6FD;"
+            f"background-image: linear-gradient(135deg, rgba(186, 230, 253, 0.34) 0%, "
+            f"rgba(224, 242, 254, 0.28) 55%, rgba(125, 211, 252, 0.38) 100%), "
             f"url('data:image/jpeg;base64,{b64}');"
-            "background-size: cover;"
-            "background-position: center;"
+            "background-size: contain;"
+            "background-repeat: no-repeat;"
+            "background-position: center center;"
             "background-attachment: fixed;"
         )
 
@@ -49,42 +51,58 @@ def apply_sky_glass_style():
             {bg_rule}
         }}
         [data-testid="stHeader"] {{
-            background: rgba(240, 249, 255, 0.65);
-            backdrop-filter: blur(10px);
+            background: linear-gradient(90deg, #0369A1 0%, #0284C7 55%, #0EA5E9 100%);
+            border-bottom: 1px solid #075985;
+            box-shadow: 0 2px 10px rgba(3, 105, 161, 0.22);
+        }}
+        [data-testid="stHeader"] button,
+        [data-testid="stHeader"] svg {{
+            color: #FFFFFF !important;
+            fill: #FFFFFF !important;
         }}
         [data-testid="stMainBlockContainer"] {{
-            background: rgba(255, 255, 255, 0.78);
+            background: rgba(255, 255, 255, 0.88);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(186, 230, 253, 0.85);
+            border: 1px solid rgba(125, 211, 252, 0.90);
             border-radius: 20px;
-            box-shadow: 0 12px 36px rgba(2, 132, 199, 0.10);
+            box-shadow: 0 12px 36px rgba(3, 105, 161, 0.14);
             padding: 2rem 2.2rem 2.5rem 2.2rem;
             margin-top: 1rem;
             margin-bottom: 1.5rem;
         }}
         [data-testid="stSidebar"] > div:first-child {{
-            background: linear-gradient(180deg, rgba(224, 242, 254, 0.92) 0%, rgba(248, 250, 252, 0.96) 100%);
-            backdrop-filter: blur(10px);
+            background: linear-gradient(180deg, #BAE6FD 0%, #E0F2FE 48%, #F0F9FF 100%);
+            border-right: 1px solid #7DD3FC;
         }}
-        [data-testid="stSidebar"] [data-testid="stImage"] img {{
-            border-radius: 12px;
-            box-shadow: 0 8px 22px rgba(12, 74, 110, 0.18);
-            border: 2px solid #FFFFFF;
+        .st-key-sample_box {{
+            background: rgba(186, 230, 253, 0.72);
+            border: 1px solid rgba(56, 189, 248, 0.75);
+            border-radius: 14px;
+            box-shadow: none;
         }}
         [data-testid="stChatMessage"] {{
-            background: rgba(255, 255, 255, 0.88);
-            border: 1px solid rgba(186, 230, 253, 0.75);
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(125, 211, 252, 0.80);
             border-radius: 14px;
             padding: 0.85rem 1.05rem;
-            box-shadow: 0 4px 14px rgba(14, 165, 233, 0.06);
+            box-shadow: 0 4px 14px rgba(3, 105, 161, 0.08);
         }}
         [data-testid="stBottom"] > div {{
-            background: rgba(240, 249, 255, 0.78);
-            backdrop-filter: blur(10px);
+            background: transparent;
+        }}
+        [data-testid="stChatInput"] > div {{
+            background: #FFFFFF !important;
+            border: 2px solid #0284C7 !important;
+            border-radius: 14px !important;
+            box-shadow: 0 6px 20px rgba(3, 105, 161, 0.22) !important;
+        }}
+        [data-testid="stChatInput"] textarea {{
+            background: #FFFFFF !important;
+            color: #0F172A !important;
         }}
         h1 {{
-            color: #0369A1;
+            color: #075985;
             letter-spacing: -0.02em;
         }}
         .stButton > button {{
@@ -92,7 +110,7 @@ def apply_sky_glass_style():
         }}
         .stButton > button:hover:not(:disabled) {{
             transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.18);
+            box-shadow: 0 4px 12px rgba(3, 105, 161, 0.22);
         }}
         </style>"""
     )
@@ -140,15 +158,15 @@ if "messages" not in st.session_state:
 
 # ----------------------------------------------------------------------------- sidebar
 with st.sidebar:
-    if BOOK_COVER_PATH.exists():
-        st.image(
-            str(BOOK_COVER_PATH),
-            caption="India and the Contemporary World – II (Class X)",
-            alt="NCERT Class 10 History textbook cover",
-            width="stretch",
-        )
     st.header(":material/menu_book: My textbooks")
-    ok, msg = engine.check_ollama()
+    model_options = engine.list_models()
+    selected_model = st.selectbox(
+        "AI model",
+        model_options,
+        index=0,
+        key="selected_model",
+    )
+    ok, msg = engine.check_ollama(selected_model)
     if ok:
         st.badge(msg, icon=":material/check_circle:", color="green")
     else:
@@ -202,7 +220,7 @@ st.title(":material/auto_stories: Offline study buddy")
 st.caption("Ask a question or check what you remember — answers come only from your textbook, with exact chapter and page citations.")
 
 if not st.session_state.messages:
-    with st.container(border=True):
+    with st.container(border=True, key="sample_box"):
         st.markdown("**Try a question** to get started, or type your own below.")
         picked_sample = st.pills(
             "Sample questions",
@@ -245,7 +263,7 @@ if q:
             with st.status(":shimmer[Looking through your textbook…]", type="compact") as status:
                 chunks = engine.retrieve(q, scope)
                 status.update(label=f"Found {len(chunks)} relevant passages", state="complete")
-            answer = st.write_stream(engine.stream_answer(q, chunks))
+            answer = st.write_stream(engine.stream_answer(q, chunks, model=selected_model))
             images = engine.relevant_images(answer, chunks)
             if images:
                 show_images(images)

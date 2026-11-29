@@ -10,6 +10,12 @@ import ingest  # sets offline env vars and forces CPU-only embeddings
 from ingest import BASE_DIR, embed, get_collection, indexed_books
 
 MODEL = os.environ.get("STUDY_MODEL", "qwen3.5:4b")   # ~3.4 GB at Q4_K_M: fits 6 GB VRAM with a 4k KV cache
+AVAILABLE_MODELS = [
+    "qwen3.5:4b",
+    "gemma4:e4b",
+    "qwen2.5:0.5b-instruct-fp16",
+    "deepseek-r1:1.5b",
+]
 OLLAMA_HOST = "http://127.0.0.1:11434"
 TOP_K = 4
 POOL = 20      # candidates taken from each retriever before fusion
@@ -76,16 +82,30 @@ class RagEngine:
     def indexed_books(self):
         return indexed_books()
 
-    def check_ollama(self):
+    def list_models(self):
+        """Return available local models, keeping configured defaults first."""
+        models = list(AVAILABLE_MODELS)
+        if MODEL not in models:
+            models.insert(0, MODEL)
+        try:
+            for m in self.client.list().models:
+                name = getattr(m, "model", None) or getattr(m, "name", "") or ""
+                if name and name not in models:
+                    models.append(name)
+        except Exception:
+            pass
+        return models
+
+    def check_ollama(self, model=MODEL):
         try:
             names = []
             for m in self.client.list().models:
                 names.append(getattr(m, "model", None) or getattr(m, "name", "") or "")
         except Exception:
             return False, "Ollama is not running. Start it with `ollama serve`."
-        if not any(n == MODEL or (":" not in MODEL and n.split(":")[0] == MODEL) for n in names):
-            return False, f"Model `{MODEL}` is not installed. Run `ollama pull {MODEL}` (once, online)."
-        return True, f"Local AI ready ({MODEL})"
+        if not any(n == model or (":" not in model and n.split(":")[0] == model) for n in names):
+            return False, f"Model `{model}` is not installed. Run `ollama pull {model}` (once, online)."
+        return True, f"Local AI ready ({model})"
 
     # ------------------------------------------------------------ retrieval
     def retrieve(self, query, books=None, k=TOP_K):
@@ -127,7 +147,7 @@ class RagEngine:
         } for c in top]
 
     # ------------------------------------------------------------ generation
-    def stream_answer(self, question, chunks):
+    def stream_answer(self, question, chunks, model=MODEL):
         if not chunks:
             yield NOT_FOUND
             return
@@ -136,12 +156,22 @@ class RagEngine:
         )
         task = VERIFY_TASK if is_verification(question) else ASK_TASK
         user = f"<context>\n{context}\n</context>\n\n{task}\n\nStudent: {question}"
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
         try:
-            stream = self.client.chat(
-                model=MODEL,
-                messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}],
-                stream=True, think=False, options=LLM_OPTIONS, keep_alive="30m",
-            )
+            try:
+                stream = self.client.chat(
+                    model=model,
+                    messages=messages,
+                    stream=True, think=False, options=LLM_OPTIONS, keep_alive="30m",
+                )
+            except Exception as err:
+                if "think" not in str(err).lower():
+                    raise
+                stream = self.client.chat(
+                    model=model,
+                    messages=messages,
+                    stream=True, options=LLM_OPTIONS, keep_alive="30m",
+                )
             in_think, started = False, False
             for part in stream:
                 piece = part.message.content or ""
@@ -158,7 +188,7 @@ class RagEngine:
                     started = True
                     yield piece
         except Exception as e:
-            yield f"⚠️ Could not reach the local AI model ({e}). Is `ollama serve` running and `{MODEL}` pulled?"
+            yield f"⚠️ Could not reach the local AI model ({e}). Is `ollama serve` running and `{model}` pulled?"
 
     @staticmethod
     def citations(answer, chunks):
